@@ -57,6 +57,11 @@ partition. Detailed steps and validation commands are in
 [`docs/verification.md`](docs/verification.md). Chinese versions are linked
 from each document.
 
+## Binary releases
+
+Prebuilt, board-tested firmware is distributed as GitHub Release assets rather
+than committed to Git. See [`release-notes/v0.1.0-rc1.md`](release-notes/v0.1.0-rc1.md).
+
 ## Scope
 
 This repository is source-first. It intentionally excludes tool installers,

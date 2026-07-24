@@ -45,6 +45,11 @@ bash /path/to/repo/petalinux/package_sd_boot.sh "$PWD"
 生成的 SD 启动文件位于仓库的 `out/sd_boot`。完整步骤见
 [`docs/petalinux-build_zh.md`](docs/petalinux-build_zh.md)。
 
+## 预编译固件
+
+经过上板验证的固件通过 GitHub Release 附件发布，不提交进 Git 历史。详见
+[`release-notes/v0.1.0-rc1_zh.md`](release-notes/v0.1.0-rc1_zh.md)。
+
 ## 发布范围
 
 仓库只发布移植源码、脚本和文档，不包含工具安装包、构建缓存、完整第三方仓库或
