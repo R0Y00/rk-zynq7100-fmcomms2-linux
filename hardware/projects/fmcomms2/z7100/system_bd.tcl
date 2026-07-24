@@ -1,0 +1,15 @@
+###############################################################################
+## FMCOMMS2 on the RK-ZYNQ7100 development board.
+###############################################################################
+
+source $ad_hdl_dir/projects/common/z7100/z7100_system_bd.tcl
+source ../common/fmcomms2_bd.tcl
+source $ad_hdl_dir/projects/scripts/adi_pd.tcl
+
+ad_ip_parameter axi_sysid_0 CONFIG.ROM_ADDR_BITS 9
+ad_ip_parameter rom_sys_0 CONFIG.PATH_TO_FILE "$mem_init_sys_file_path/mem_init_sys.txt"
+ad_ip_parameter rom_sys_0 CONFIG.ROM_ADDR_BITS 9
+sysid_gen_sys_init_file
+
+# Keep the board-vendor baseline value for the first hardware validation.
+ad_ip_parameter axi_ad9361 CONFIG.ADC_INIT_DELAY 0

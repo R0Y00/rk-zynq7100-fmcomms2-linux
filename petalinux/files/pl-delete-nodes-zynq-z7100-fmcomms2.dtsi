@@ -1,0 +1,7 @@
+/* Remove generic nodes generated from the XSA. They are recreated by the
+ * custom DTS with bindings understood by the ADI drivers.
+ */
+/delete-node/ &axi_ad9361;
+/delete-node/ &axi_ad9361_adc_dma;
+/delete-node/ &axi_ad9361_dac_dma;
+/delete-node/ &misc_clk_0;

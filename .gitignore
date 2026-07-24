@@ -1,0 +1,47 @@
+# Local build output
+/out/
+/work/
+/downloads/
+/sstate-cache/
+/build/
+/components/
+/images/
+
+# AMD/Xilinx generated content
+*.xpr
+*.xsa
+*.bit
+*.bin
+*.elf
+*.dcp
+*.hwh
+*.jou
+*.log
+*.str
+*.wdb
+*.pb
+*.bda
+*.bxml
+*.ui
+*.runs/
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.sdk/
+*.srcs/
+.Xil/
+
+# Archives, installers and editor files
+*.tar
+*.tar.gz
+*.zip
+*.7z
+*.run
+*.exe
+*.dll
+*.tmp
+*~
+.vscode/
+.idea/
+__pycache__/

@@ -1,0 +1,51 @@
+
+/* BEGIN Z7100_FMCOMMS2_DMAC_CHANNELS */
+/* Applied last through system-user.dtsi so DTG/meta-adi cannot replace it. */
+&rx_dma {
+	/* IRQ_F2P[13] -> Zynq GIC ID 89 -> SPI specifier 89 - 32 = 57. */
+	interrupts = <0 57 4>;
+
+	adi,channels {
+		#size-cells = <0>;
+		#address-cells = <1>;
+
+		dma-channel@0 {
+			reg = <0>;
+			adi,source-bus-width = <64>;
+			adi,source-bus-type = <2>;
+			adi,destination-bus-width = <64>;
+			adi,destination-bus-type = <0>;
+		};
+	};
+};
+
+&tx_dma {
+	/* IRQ_F2P[12] -> Zynq GIC ID 88 -> SPI specifier 88 - 32 = 56. */
+	interrupts = <0 56 4>;
+
+	adi,channels {
+		#size-cells = <0>;
+		#address-cells = <1>;
+
+		dma-channel@0 {
+			reg = <0>;
+			adi,source-bus-width = <64>;
+			adi,source-bus-type = <0>;
+			adi,destination-bus-width = <64>;
+			adi,destination-bus-type = <1>;
+		};
+	};
+};
+
+/*
+ * Apply this after pcw.dtsi.  DTG emits the ULPI connection and MIO7 reset,
+ * but does not reliably emit the required device role for this custom
+ * host/slave carrier.
+ */
+&usb0 {
+	status = "okay";
+	dr_mode = "peripheral";
+	phy_type = "ulpi";
+	maximum-speed = "high-speed";
+};
+/* END Z7100_FMCOMMS2_DMAC_CHANNELS */

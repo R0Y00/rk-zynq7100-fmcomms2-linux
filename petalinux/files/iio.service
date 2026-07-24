@@ -1,0 +1,9 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">PlutoSDR RK-ZYNQ7100 FMCOMMS2 on %h</name>
+  <service>
+    <type>_iio._tcp</type>
+    <port>30431</port>
+  </service>
+</service-group>

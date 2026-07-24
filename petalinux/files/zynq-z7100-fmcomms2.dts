@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Custom XC7Z100 carrier + AD-FMCOMMS2-EBZ
+ *
+ * PL addresses come from the Vivado 2025.2 XSA.  The interrupt specifiers
+ * below follow the actual Zynq-7000 IRQ_F2P wiring; the 2025.2 DT generator
+ * incorrectly emitted 31/32 for this legacy REVERSE-mode design:
+ *   AXI AD9361  0x79020000
+ *   RX AXI DMAC 0x7c400000, IRQ_F2P[13], GIC 89, specifier <0 57 4>
+ *   TX AXI DMAC 0x7c420000, IRQ_F2P[12], GIC 88, specifier <0 56 4>
+ *
+ * The AD9361 and AXI data-path properties follow the Analog Devices
+ * FMCOMMS2 reference design. PS peripheral settings remain in pcw.dtsi,
+ * generated from this board's XSA.
+ */
+
+/dts-v1/;
+
+#include "zynq-7000.dtsi"
+#include "pcw.dtsi"
+
+/ {
+	/* SDR++ accepts discovered IIO devices whose description contains PlutoSDR. */
+	model = "PlutoSDR-compatible RK-ZYNQ7100 with AD-FMCOMMS2-EBZ";
+	compatible = "adi,zynq-z7100-fmcomms2", "xlnx,zynq-7000";
+
+	chosen {
+		bootargs = "console=ttyPS0,115200 earlycon root=/dev/ram0 rw";
+		stdout-path = "serial0:115200n8";
+	};
+
+	aliases {
+		ethernet0 = &gem0;
+		serial0 = &uart0;
+		spi0 = &qspi;
+		spi1 = &spi0;
+	};
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x00000000 0x40000000>;
+	};
+
+	ad9361_clkin: clock-ad9361 {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <40000000>;
+		clock-output-names = "ad9361_ext_refclk";
+	};
+};
+
+&spi0 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "okay";
+
+	ad9361_phy: ad9361-phy@0 {
+		compatible = "adi,ad9361";
+		reg = <0>;
+		spi-cpha;
+		spi-max-frequency = <10000000>;
+
+		clocks = <&ad9361_clkin>;
+		clock-names = "ad9361_ext_refclk";
+		clock-output-names = "rx_sampl_clk", "tx_sampl_clk";
+		#clock-cells = <1>;
+
+		/* ADI digital-interface tuning for the FMCOMMS2 LVDS interface. */
+		adi,digital-interface-tune-skip-mode = <0>;
+		adi,pp-tx-swap-enable;
+		adi,pp-rx-swap-enable;
+		adi,rx-frame-pulse-mode-enable;
+		adi,lvds-mode-enable;
+		adi,lvds-bias-mV = <150>;
+		adi,lvds-rx-onchip-termination-enable;
+		adi,rx-data-delay = <4>;
+		adi,tx-fb-clock-delay = <7>;
+		adi,dcxo-coarse-and-fine-tune = <8 5920>;
+
+		adi,2rx-2tx-mode-enable;
+		adi,frequency-division-duplex-mode-enable;
+		adi,rx-rf-port-input-select = <0>;
+		adi,tx-rf-port-input-select = <0>;
+		adi,tx-attenuation-mdB = <10000>;
+		adi,tx-lo-powerdown-managed-enable;
+
+		adi,rf-rx-bandwidth-hz = <18000000>;
+		adi,rf-tx-bandwidth-hz = <18000000>;
+		adi,rx-synthesizer-frequency-hz = /bits/ 64 <2400000000>;
+		adi,tx-synthesizer-frequency-hz = /bits/ 64 <2400000000>;
+		adi,rx-path-clock-frequencies = <983040000 245760000 122880000
+			61440000 30720000 30720000>;
+		adi,tx-path-clock-frequencies = <983040000 122880000 122880000
+			61440000 30720000 30720000>;
+
+		adi,gc-rx1-mode = <2>;
+		adi,gc-rx2-mode = <2>;
+		adi,gc-adc-ovr-sample-size = <4>;
+		adi,gc-adc-small-overload-thresh = <47>;
+		adi,gc-adc-large-overload-thresh = <58>;
+		adi,gc-lmt-overload-high-thresh = <800>;
+		adi,gc-lmt-overload-low-thresh = <704>;
+		adi,gc-dec-pow-measurement-duration = <8192>;
+		adi,gc-low-power-thresh = <24>;
+		adi,agc-gain-update-interval-us = <1000>;
+
+		adi,rssi-restart-mode = <3>;
+		adi,rssi-delay = <1>;
+		adi,rssi-wait = <1>;
+		adi,rssi-duration = <1000>;
+
+		/* Zynq GPIO numbers are global offsets: MIO 0..53, then EMIO. */
+		en_agc-gpios = <&gpio0 98 0>;
+		sync-gpios = <&gpio0 99 0>;
+		reset-gpios = <&gpio0 100 0>;
+		enable-gpios = <&gpio0 101 0>;
+		txnrx-gpios = <&gpio0 102 0>;
+	};
+};
+
+/*
+ * USB3320C is connected to PS USB0 through ULPI on MIO 28..39.
+ * The carrier's Type-C connector is the device-side connection used when
+ * presenting this board to a PC as a PlutoSDR-compatible USB gadget.
+ * PHY reset on MIO 7 is performed by the PS initialization generated from
+ * the Vivado XSA.
+ */
+&usb0 {
+	status = "okay";
+	dr_mode = "peripheral";
+	phy_type = "ulpi";
+	maximum-speed = "high-speed";
+};
+
+&amba_pl {
+	rx_dma: dma-controller@7c400000 {
+		compatible = "adi,axi-dmac-1.00.a";
+		reg = <0x7c400000 0x1000>;
+		#dma-cells = <1>;
+		interrupt-parent = <&intc>;
+		interrupts = <0 57 4>;
+		clocks = <&clkc 15>;
+
+		adi,channels {
+			#size-cells = <0>;
+			#address-cells = <1>;
+
+			dma-channel@0 {
+				reg = <0>;
+				/* AD9361 RX pack FIFO -> Zynq HP1 memory. */
+				adi,source-bus-width = <64>;
+				adi,source-bus-type = <2>;
+				adi,destination-bus-width = <64>;
+				adi,destination-bus-type = <0>;
+			};
+		};
+	};
+
+	tx_dma: dma-controller@7c420000 {
+		compatible = "adi,axi-dmac-1.00.a";
+		reg = <0x7c420000 0x1000>;
+		#dma-cells = <1>;
+		interrupt-parent = <&intc>;
+		interrupts = <0 56 4>;
+		clocks = <&clkc 15>;
+
+		adi,channels {
+			#size-cells = <0>;
+			#address-cells = <1>;
+
+			dma-channel@0 {
+				reg = <0>;
+				/* Zynq HP2 memory -> AD9361 TX AXI stream. */
+				adi,source-bus-width = <64>;
+				adi,source-bus-type = <0>;
+				adi,destination-bus-width = <64>;
+				adi,destination-bus-type = <1>;
+			};
+		};
+	};
+
+	cf_ad9361_adc_core_0: cf-ad9361-lpc@79020000 {
+		compatible = "adi,axi-ad9361-6.00.a";
+		reg = <0x79020000 0x6000>;
+		dmas = <&rx_dma 0>;
+		dma-names = "rx";
+		spibus-connected = <&ad9361_phy>;
+	};
+
+	cf_ad9361_dac_core_0: cf-ad9361-dds-core-lpc@79024000 {
+		compatible = "adi,axi-ad9361-dds-6.00.a";
+		reg = <0x79024000 0x1000>;
+		clocks = <&ad9361_phy 13>;
+		clock-names = "sampl_clk";
+		dmas = <&tx_dma 0>;
+		dma-names = "tx";
+	};
+};

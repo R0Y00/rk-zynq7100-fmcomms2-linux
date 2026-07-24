@@ -1,0 +1,149 @@
+#!/bin/sh
+
+GADGET=/sys/kernel/config/usb_gadget/z7100_fmcomms2
+UDC=ci_hdrc.0
+DISK_IMAGE=/usr/share/z7100-usb-gadget/plutosdr-z7100.img
+DNSMASQ_PID=/var/run/z7100-usb-dnsmasq.pid
+GETTY_PID=/var/run/z7100-usb-getty.pid
+IIOD_PID=/var/run/iiod.pid
+IIO_FFS=/dev/iio_ffs
+
+start_gadget() {
+	mkdir -p /sys/kernel/config
+	grep -qs ' /sys/kernel/config configfs ' /proc/mounts ||
+		mount -t configfs configfs /sys/kernel/config
+
+	if [ -d "${GADGET}" ]; then
+		[ -f "${GADGET}/UDC" ] && echo "" > "${GADGET}/UDC" 2>/dev/null || true
+	else
+		mkdir -p "${GADGET}"
+	fi
+
+	# Analog Devices PlutoSDR USB identity.
+	echo 0x0456 > "${GADGET}/idVendor"
+	echo 0xb673 > "${GADGET}/idProduct"
+	echo 0x0200 > "${GADGET}/bcdUSB"
+	echo 0x0100 > "${GADGET}/bcdDevice"
+	echo 0xef > "${GADGET}/bDeviceClass"
+	echo 0x02 > "${GADGET}/bDeviceSubClass"
+	echo 0x01 > "${GADGET}/bDeviceProtocol"
+
+	mkdir -p "${GADGET}/strings/0x409"
+	echo "PLUTO-Z7100-FMCOMMS2" > "${GADGET}/strings/0x409/serialnumber"
+	echo "Analog Devices, Inc." > "${GADGET}/strings/0x409/manufacturer"
+	echo "PlutoSDR RK-ZYNQ7100 FMCOMMS2" > "${GADGET}/strings/0x409/product"
+
+	mkdir -p "${GADGET}/configs/c.1/strings/0x409"
+	echo "PlutoSDR network, serial and storage" > "${GADGET}/configs/c.1/strings/0x409/configuration"
+	echo 250 > "${GADGET}/configs/c.1/MaxPower"
+
+	mkdir -p "${GADGET}/functions/rndis.usb0"
+	echo 02:00:00:00:02:01 > "${GADGET}/functions/rndis.usb0/dev_addr"
+	echo 02:00:00:00:02:02 > "${GADGET}/functions/rndis.usb0/host_addr"
+
+	# Microsoft OS descriptors identify the first interface as RNDIS.
+	echo 1 > "${GADGET}/os_desc/use"
+	echo 0xcd > "${GADGET}/os_desc/b_vendor_code"
+	echo MSFT100 > "${GADGET}/os_desc/qw_sign"
+	if [ -f "${GADGET}/functions/rndis.usb0/os_desc/interface.rndis/compatible_id" ]; then
+		echo RNDIS > "${GADGET}/functions/rndis.usb0/os_desc/interface.rndis/compatible_id"
+		echo 5162001 > "${GADGET}/functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id"
+	fi
+
+	mkdir -p "${GADGET}/functions/acm.GS0"
+	mkdir -p "${GADGET}/functions/mass_storage.0"
+	mkdir -p "${GADGET}/functions/ffs.iio_ffs"
+	echo 1 > "${GADGET}/functions/mass_storage.0/lun.0/ro"
+	echo 0 > "${GADGET}/functions/mass_storage.0/lun.0/removable"
+	echo "${DISK_IMAGE}" > "${GADGET}/functions/mass_storage.0/lun.0/file"
+
+	[ -L "${GADGET}/configs/c.1/rndis.usb0" ] ||
+		ln -s "${GADGET}/functions/rndis.usb0" "${GADGET}/configs/c.1/rndis.usb0"
+	[ -L "${GADGET}/configs/c.1/acm.GS0" ] ||
+		ln -s "${GADGET}/functions/acm.GS0" "${GADGET}/configs/c.1/acm.GS0"
+	[ -L "${GADGET}/configs/c.1/mass_storage.0" ] ||
+		ln -s "${GADGET}/functions/mass_storage.0" "${GADGET}/configs/c.1/mass_storage.0"
+	[ -L "${GADGET}/configs/c.1/ffs.iio_ffs" ] ||
+		ln -s "${GADGET}/functions/ffs.iio_ffs" "${GADGET}/configs/c.1/ffs.iio_ffs"
+	[ -L "${GADGET}/os_desc/c.1" ] ||
+		ln -s "${GADGET}/configs/c.1" "${GADGET}/os_desc/c.1"
+
+	mkdir -p "${IIO_FFS}"
+	grep -qs " ${IIO_FFS} functionfs " /proc/mounts ||
+		mount iio_ffs -t functionfs "${IIO_FFS}"
+
+	# One iiod instance serves both TCP port 30431 and the direct USB
+	# FunctionFS transport. Pluto's official configuration uses 3 pipe pairs.
+	start-stop-daemon -K -q -x /usr/sbin/iiod 2>/dev/null || true
+	rm -f "${IIOD_PID}"
+	start-stop-daemon -S -b -q -m -p "${IIOD_PID}" \
+		-x /usr/sbin/iiod -- -D -n 3 -F "${IIO_FFS}"
+	sleep 1
+
+	echo "${UDC}" > "${GADGET}/UDC"
+
+	# The host side can initially use 192.168.2.10/24 manually.
+	ip link set usb0 up
+	ip addr flush dev usb0
+	ip addr add 192.168.2.1/24 dev usb0
+
+	mkdir -p /var/lib/misc
+	if command -v dnsmasq >/dev/null 2>&1; then
+		dnsmasq \
+			--keep-in-foreground \
+			--interface=usb0 \
+			--bind-interfaces \
+			--except-interface=lo \
+			--dhcp-authoritative \
+			--dhcp-range=192.168.2.10,192.168.2.20,255.255.255.0,12h \
+			--dhcp-option=option:router \
+			--dhcp-option=option:dns-server \
+			--pid-file="${DNSMASQ_PID}" \
+			--port=0 \
+			--no-resolv \
+			--no-hosts \
+			>/var/log/z7100-usb-dnsmasq.log 2>&1 &
+		echo $! > "${DNSMASQ_PID}"
+	fi
+
+	if [ -x /sbin/getty ]; then
+		/sbin/getty -L 115200 ttyGS0 vt100 &
+		echo $! > "${GETTY_PID}"
+	fi
+
+	echo "PlutoSDR RK-ZYNQ7100 gadget active on ${UDC}; usb0=192.168.2.1/24"
+}
+
+stop_gadget() {
+	if [ -s "${DNSMASQ_PID}" ]; then
+		kill "$(cat "${DNSMASQ_PID}")" 2>/dev/null || true
+		rm -f "${DNSMASQ_PID}"
+	fi
+	if [ -s "${GETTY_PID}" ]; then
+		kill "$(cat "${GETTY_PID}")" 2>/dev/null || true
+		rm -f "${GETTY_PID}"
+	fi
+	if [ -f "${GADGET}/UDC" ]; then
+		echo "" > "${GADGET}/UDC" 2>/dev/null || true
+	fi
+	start-stop-daemon -K -q -p "${IIOD_PID}" 2>/dev/null || true
+	rm -f "${IIOD_PID}"
+	ip link set usb0 down 2>/dev/null || true
+}
+
+case "${1:-start}" in
+	start)
+		start_gadget
+		;;
+	stop)
+		stop_gadget
+		;;
+	restart)
+		stop_gadget
+		start_gadget
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart}" >&2
+		exit 1
+		;;
+esac
