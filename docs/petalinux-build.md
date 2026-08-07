@@ -6,41 +6,36 @@
 
 - Ubuntu 22.04 LTS
 - PetaLinux 2025.2
-- a Vivado 2025.2 XSA for the XC7Z100/FMCOMMS2 design
+- A Vivado 2025.2 XSA for the XC7Z100/FMCOMMS2 design
 - Internet access for the first Yocto/meta-adi source download
 
 ## Create and import hardware
 
 ```bash
-source "$HOME/amd/petalinux/2025.2/settings.sh"
+source "$HOME/petalinux/2025.2/settings.sh"
 mkdir -p "$HOME/work/z7100_linux"
 cd "$HOME/work/z7100_linux"
 petalinux-create project -n z7100_fmcomms2 --template zynq
 cd z7100_fmcomms2
 petalinux-config --get-hw-description /path/to/system.xsa
-```
-
-Install this port:
-
-```bash
 bash /path/to/repo/petalinux/install_into_project.sh "$PWD"
 ```
 
-The installer obtains the pinned `meta-adi` revision at
-`$HOME/work/layers/meta-adi`, installs the machine device tree, kernel fragment,
-Avahi service and composite USB gadget recipe.
+The installer obtains the pinned `meta-adi` revision, installs the device tree,
+kernel fragment, Avahi service and composite USB gadget recipe, and selects the
+single universal EXT4 boot configuration.
 
 ## Build and package
 
 ```bash
-petalinux-build -c device-tree
 petalinux-build
-bash /path/to/repo/petalinux/package_sd_boot.sh "$PWD"
+bash /path/to/repo/petalinux/package_all_boot.sh "$PWD"
 ```
 
-Copy `BOOT.BIN`, `boot.scr` and `image.ub` from `out/sd_boot` to a FAT
-partition. The generated `system.dtb` copy and SHA-256 sums are provided for
-inspection.
+This one build is packaged into `out/sd_boot` and `out/qspi_emmc`. The former
+contains files for an SD FAT boot partition plus `rootfs.ext4`; the latter
+contains the same artifacts together with a checked `FLASH_LAYOUT.txt` for
+QSPI/eMMC deployment. See [emmc-rootfs.md](emmc-rootfs.md).
 
 ## Known first-build repair
 
@@ -50,6 +45,7 @@ first build exposes stale recipe state, run:
 ```bash
 bash /path/to/repo/petalinux/repair_after_first_build.sh "$PWD"
 petalinux-build
+bash /path/to/repo/petalinux/package_all_boot.sh "$PWD"
 ```
 
 Do not run this repair against an unrelated PetaLinux project.

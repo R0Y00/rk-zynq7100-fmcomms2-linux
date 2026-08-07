@@ -2,9 +2,8 @@
 
 Community port of the Analog Devices FMCOMMS2/AD9361 HDL and Linux IIO stack to
 the RK-ZYNQ7100 XC7Z100 development board. The project provides a
-Pluto-compatible host
-interface over Ethernet/RNDIS and USB FunctionFS while preserving the custom
-hardware identity.
+Pluto-compatible host interface over Ethernet/RNDIS and USB FunctionFS while
+preserving the custom hardware identity.
 
 [中文说明](README_zh.md)
 
@@ -21,58 +20,58 @@ hardware identity.
 
 ## Hardware assumptions
 
-- XC7Z100-2FFG900
-- 1 GiB DDR
-- AD-FMCOMMS2-EBZ
-- AD9361 reference clock: 40 MHz
-- PS SPI0 CS0, mode 1
-- AD9361 reset: Zynq GPIO 100
-- AXI AD9361: `0x79020000`
-- RX DMAC: `0x7c400000`, GIC 89
-- TX DMAC: `0x7c420000`, GIC 88
+- XC7Z100-2FFG900 and 1 GiB DDR
+- AD-FMCOMMS2-EBZ with a 40 MHz AD9361 reference clock
+- PS SPI0 CS0, mode 1; AD9361 reset on Zynq GPIO 100
+- AXI AD9361 at `0x79020000`
+- RX DMAC at `0x7c400000`, GIC 89
+- TX DMAC at `0x7c420000`, GIC 88
+- Removable SD on SD0
+- KLM8G1GETF-B041 8 GB eMMC on SD1, 4-bit HS-MMC
+- Two dual-parallel W25Q256FVEI devices, 64 MiB total QSPI
 
 The validated RK-ZYNQ7100/FMCOMMS2 XDC and final PS configuration are included.
-See
-[`hardware/README.md`](hardware/README.md) or
+See [`hardware/README.md`](hardware/README.md) or
 [`hardware/README_zh.md`](hardware/README_zh.md).
 
-## Quick start
+## One build, two boot methods
 
-1. Build/export a Vivado 2025.2 XSA with the validated ADI HDL design.
-2. Install PetaLinux 2025.2 on Ubuntu 22.04.
-3. Create a Zynq PetaLinux project and import the XSA.
-4. Run:
+Build/export a Vivado 2025.2 XSA, install PetaLinux 2025.2 on Ubuntu 22.04,
+create/import the PetaLinux project, then run:
 
 ```bash
-source "$HOME/amd/petalinux/2025.2/settings.sh"
+source "$HOME/petalinux/2025.2/settings.sh"
 cd /path/to/petalinux/project
 bash /path/to/this/repo/petalinux/install_into_project.sh "$PWD"
 petalinux-build
-bash /path/to/this/repo/petalinux/package_sd_boot.sh "$PWD"
+bash /path/to/this/repo/petalinux/package_all_boot.sh "$PWD"
 ```
 
-Copy `out/sd_boot/BOOT.BIN`, `boot.scr` and `image.ub` to the FAT boot
-partition. Detailed steps and validation commands are in
-[`docs/petalinux-build.md`](docs/petalinux-build.md) and
-[`docs/verification.md`](docs/verification.md). Chinese versions are linked
-from each document.
+The single build produces both `out/sd_boot` and `out/qspi_emmc`. The universal
+boot script follows U-Boot's `modeboot` value: `sdboot` loads the SD image and
+`qspiboot` loads the QSPI image with an eMMC root filesystem. An inserted SD
+card never overrides a QSPI-selected boot. SD partition 2 and eMMC partition 1
+use the same `rootfs.ext4` artifact. No profile switch or second build is
+required.
+
+Detailed steps are in [`docs/petalinux-build.md`](docs/petalinux-build.md), the
+storage layouts are in [`docs/emmc-rootfs.md`](docs/emmc-rootfs.md), and
+deployment without an SD-card reader is covered by
+[`docs/jtag-deployment.md`](docs/jtag-deployment.md).
 
 ## Binary releases
 
 Prebuilt, board-tested firmware is distributed as GitHub Release assets rather
-than committed to Git. See [`release-notes/v0.1.0-rc1.md`](release-notes/v0.1.0-rc1.md).
+than committed to Git. See
+[`release-notes/v0.2.0-rc1.md`](release-notes/v0.2.0-rc1.md).
 
-## Scope
+## Scope and license
 
-This repository is source-first. It intentionally excludes tool installers,
+This source-first repository intentionally excludes tool installers,
 Vivado/PetaLinux caches, complete upstream repositories and prebuilt boot
-images.
+images. It is independent and is not supported or endorsed by Analog Devices
+or AMD.
 
-This project is independent and is not supported or endorsed by Analog
-Devices or AMD.
-
-## License
-
-Original integration material is MIT licensed. Derived and third-party material
-retains its applicable upstream license. Read [`NOTICE.md`](NOTICE.md) before
-redistributing a bitstream or binary image.
+Original integration material is MIT licensed. Derived and third-party
+material retains its applicable upstream license. Read [`NOTICE.md`](NOTICE.md)
+before redistributing a bitstream or binary image.

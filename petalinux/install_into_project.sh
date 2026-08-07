@@ -139,7 +139,12 @@ touch "${SYSTEM_USER_DTS}"
 sed -i '/BEGIN Z7100_FMCOMMS2_DMAC_CHANNELS/,/END Z7100_FMCOMMS2_DMAC_CHANNELS/d' "${SYSTEM_USER_DTS}"
 cat "${FILES_DIR}/system-user-dmac-channels.dtsi" >> "${SYSTEM_USER_DTS}"
 
+# Configure one persistent build whose boot script selects SD or QSPI/eMMC at
+# runtime. Packaging, not compilation, determines the deployment medium.
+bash "${BUNDLE_DIR}/configure_universal_boot.sh" "${PROJECT_ROOT}"
+
 echo
 echo "Port files installed successfully."
-echo "Next validation command:"
+echo "Next validation commands:"
 echo "  petalinux-build -c device-tree"
+echo "  petalinux-build -c u-boot"

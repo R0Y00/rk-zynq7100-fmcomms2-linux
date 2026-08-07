@@ -2,6 +2,32 @@
 
 [English](verification.md)
 
+## 启动介质与持久化存储
+
+在 U-Boot 提示符检查硬件选择的模式和两种存储设备：
+
+```text
+printenv modeboot
+sf probe
+mmc list
+mmc dev 1
+mmc info
+mmc part
+```
+
+QSPI 启动时，`modeboot` 必须为 `qspiboot`，QSPI 应报告 64 MiB，`mmc1` 应识别为
+板载 eMMC。Linux 启动后执行：
+
+```sh
+cat /proc/cmdline
+grep ' / ' /proc/mounts
+df -h /
+```
+
+QSPI/eMMC 部署的命令行必须包含 `root=/dev/mmcblk1p1`，并把 `/` 以 EXT4 挂载
+到 `/dev/root` 或 `/dev/mmcblk1p1`。如果显示 `rootfs / rootfs`，说明当前仍在使用
+initramfs，不能算完成了 eMMC 持久化启动验证。
+
 ## IIO 枚举
 
 ```sh
