@@ -29,6 +29,13 @@ unset_cfg() {
 	printf '# %s is not set\n' "${key}" >> "${CONFIG_FILE}"
 }
 
+set_uboot_cfg() {
+	local key="$1"
+	local value="$2"
+	sed -i -e "/^${key}=/d" -e "/^# ${key} is not set$/d" "${UBOOT_CFG}"
+	printf '%s=%s\n' "${key}" "${value}" >> "${UBOOT_CFG}"
+}
+
 # One persistent EXT4 build is used for both boot sources.  The universal boot
 # script follows U-Boot's modeboot value: sdboot uses SD0, while qspiboot uses
 # QSPI plus eMMC partition 1.  Do not embed initramfs in image.ub; it would also
@@ -57,11 +64,20 @@ set_cfg CONFIG_SUBSYSTEM_UBOOT_QSPI_FIT_IMAGE_SIZE 0x2AC0000
 
 mkdir -p "$(dirname "${UBOOT_CFG}")"
 touch "${UBOOT_CFG}"
-if grep -q '^CONFIG_BOOT_SCRIPT_OFFSET=' "${UBOOT_CFG}"; then
-	sed -i 's/^CONFIG_BOOT_SCRIPT_OFFSET=.*/CONFIG_BOOT_SCRIPT_OFFSET=0x1400000/' "${UBOOT_CFG}"
-else
-	echo 'CONFIG_BOOT_SCRIPT_OFFSET=0x1400000' >> "${UBOOT_CFG}"
-fi
+set_uboot_cfg CONFIG_BOOT_SCRIPT_OFFSET 0x1400000
+
+# Keep the commands required by both guarded deployment transports explicit.
+# CONFIG_CMD_MEMORY provides cmp.b in U-Boot 2025.01. Disabling DHCP autoload
+# prevents a campus DHCP server from supplying and executing an unrelated boot
+# filename before the operator explicitly requests a release artifact.
+set_uboot_cfg CONFIG_CMD_NET y
+set_uboot_cfg CONFIG_CMD_DHCP y
+set_uboot_cfg CONFIG_CMD_TFTPBOOT y
+set_uboot_cfg CONFIG_CMD_PING y
+set_uboot_cfg CONFIG_SYS_DISABLE_AUTOLOAD y
+set_uboot_cfg CONFIG_CMD_MEMORY y
+set_uboot_cfg CONFIG_CMD_MMC y
+set_uboot_cfg CONFIG_CMD_SF y
 
 rm -f "${PROJECT_ROOT}/project-spec/configs/z7100-boot-profile"
 
@@ -76,3 +92,4 @@ grep -q '^CONFIG_SUBSYSTEM_USER_CMDLINE="console=ttyPS0,115200 earlycon rootwait
 echo "Configured one-build SD/QSPI boot support."
 echo "  SD rootfs:   /dev/mmcblk0p2 when SD partition 2 is ext4"
 echo "  QSPI rootfs: /dev/mmcblk1p1 on eMMC"
+echo "  Deployment:  explicit U-Boot JTAG and DHCP/TFTP commands enabled"

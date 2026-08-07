@@ -38,4 +38,5 @@ Writing `rootfs.ext4` destroys the existing contents of the target partition.
 Back up the factory image and verify the selected MMC device before writing.
 The repository scripts only package files; they never program a connected
 board. For deployment through JTAG and U-Boot without an SD-card reader, see
-[jtag-deployment.md](jtag-deployment.md).
+[jtag-deployment.md](jtag-deployment.md). For Ethernet transfer through U-Boot,
+see [tftp-deployment.md](tftp-deployment.md).

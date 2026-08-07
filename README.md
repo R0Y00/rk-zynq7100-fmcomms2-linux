@@ -57,7 +57,9 @@ required.
 Detailed steps are in [`docs/petalinux-build.md`](docs/petalinux-build.md), the
 storage layouts are in [`docs/emmc-rootfs.md`](docs/emmc-rootfs.md), and
 deployment without an SD-card reader is covered by
-[`docs/jtag-deployment.md`](docs/jtag-deployment.md).
+[`docs/jtag-deployment.md`](docs/jtag-deployment.md). Boards with reachable
+Ethernet can instead use the guarded
+[`docs/tftp-deployment.md`](docs/tftp-deployment.md) workflow.
 
 ## Binary releases
 

@@ -35,4 +35,5 @@ bitstream 的 `BOOT.BIN` 预留 20 MiB，为 `boot.scr` 预留 256 KiB，其后�
 写入 `rootfs.ext4` 会覆盖目标分区原有内容。操作前必须备份出厂镜像并核对 MMC
 设备。仓库脚本只生成部署文件，不会自动烧写开发板。
 没有读卡器时，可按照 [JTAG 部署说明](jtag-deployment_zh.md)通过 JTAG 将文件送入
-DDR，再由 U-Boot 完成 eMMC/QSPI 写入和读回校验。
+DDR，再由 U-Boot 完成 eMMC/QSPI 写入和读回校验；网络可达时也可按照
+[TFTP 部署说明](tftp-deployment_zh.md)完成同样的写入和读回校验。

@@ -52,7 +52,8 @@ bash /path/to/repo/petalinux/package_all_boot.sh "$PWD"
 `qspiboot` 从 QSPI 加载并使用 eMMC 根文件系统。即使插着 SD 卡，它也不会覆盖拨码
 选择的 QSPI 启动。无需切换构建配置，也无需为两种方案分别构建。布局和烧写安全说明见
 [docs/emmc-rootfs_zh.md](docs/emmc-rootfs_zh.md)；没有读卡器时的 JTAG 部署流程见
-[docs/jtag-deployment_zh.md](docs/jtag-deployment_zh.md)。
+[docs/jtag-deployment_zh.md](docs/jtag-deployment_zh.md)；开发板与服务器网络可达时也可使用
+[TFTP 部署流程](docs/tftp-deployment_zh.md)。
 
 ## 发布和许可
 
