@@ -2,6 +2,33 @@
 
 [中文说明](verification_zh.md)
 
+## Boot source and persistent storage
+
+At the U-Boot prompt, confirm the hardware-selected mode and both storage
+devices:
+
+```text
+printenv modeboot
+sf probe
+mmc list
+mmc dev 1
+mmc info
+mmc part
+```
+
+For QSPI boot, `modeboot` must be `qspiboot`, QSPI must report 64 MiB, and
+`mmc1` must report the on-board eMMC. After Linux starts:
+
+```sh
+cat /proc/cmdline
+grep ' / ' /proc/mounts
+df -h /
+```
+
+The QSPI/eMMC deployment must contain `root=/dev/mmcblk1p1` and mount `/` as
+EXT4 from `/dev/root` or `/dev/mmcblk1p1`. A line such as `rootfs / rootfs`
+means an initramfs is still active and does not validate persistent eMMC boot.
+
 ## IIO enumeration
 
 ```sh

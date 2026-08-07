@@ -1,8 +1,9 @@
-* text=auto
+* text=auto eol=lf
 *.md text eol=lf
 *.txt text eol=lf
 *.sh text eol=lf
 *.tcl text eol=lf
+*.cmd text eol=lf
 Makefile text eol=lf
 *.bb text eol=lf
 *.bbappend text eol=lf

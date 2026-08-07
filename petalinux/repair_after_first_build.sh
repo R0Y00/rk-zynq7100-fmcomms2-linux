@@ -84,5 +84,8 @@ touch "${SYSTEM_USER_DTS}"
 sed -i '/BEGIN Z7100_FMCOMMS2_DMAC_CHANNELS/,/END Z7100_FMCOMMS2_DMAC_CHANNELS/d' "${SYSTEM_USER_DTS}"
 cat "${FILES_DIR}/system-user-dmac-channels.dtsi" >> "${SYSTEM_USER_DTS}"
 
-echo "Repair applied. DMAC fixes and PlutoSDR-compatible IIO discovery are installed."
-echo "Re-run: petalinux-build -c device-tree"
+bash "${BUNDLE_DIR}/configure_universal_boot.sh" "${PROJECT_ROOT}"
+
+echo "Repair applied. DMAC, QSPI, eMMC and PlutoSDR-compatible IIO fixes are installed."
+echo "Universal one-build SD/QSPI boot is configured."
+echo "Rebuild device-tree and U-Boot before packaging both deployment bundles."

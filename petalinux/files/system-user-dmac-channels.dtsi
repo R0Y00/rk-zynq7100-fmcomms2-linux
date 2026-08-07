@@ -48,4 +48,34 @@
 	phy_type = "ulpi";
 	maximum-speed = "high-speed";
 };
+
+/*
+ * The carrier has two W25Q256 devices connected in the PS7 dual-parallel
+ * QSPI topology.  DTG enables the controller but does not emit a SPI-NOR
+ * child.  Driver-model U-Boot therefore has no flash device to bind and
+ * `sf probe` fails with "Invalid chip select 0:0".
+ */
+&qspi {
+	status = "okay";
+	bootph-all;
+
+	flash0: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>, <1>;
+		/* Two 256-Mbit devices form one 64-MiB parallel flash. */
+		parallel-memories = /bits/ 64 <0x02000000 0x02000000>;
+		spi-max-frequency = <50000000>;
+		spi-tx-bus-width = <1>;
+		spi-rx-bus-width = <4>;
+	};
+};
+
+/* MIO 46..51 are wired to the soldered-down, four-bit eMMC device. */
+&sdhci1 {
+	status = "okay";
+	bus-width = <4>;
+	non-removable;
+	disable-wp;
+	cap-mmc-highspeed;
+};
 /* END Z7100_FMCOMMS2_DMAC_CHANNELS */

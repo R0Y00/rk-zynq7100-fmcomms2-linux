@@ -37,6 +37,14 @@ grep -q 'interrupts = <0 56 4>;' "${SYSTEM_USER_DTS}" || {
 	echo "ERROR: system-user.dtsi does not contain the corrected TX DMAC IRQ" >&2
 	exit 1
 }
+grep -q 'flash0: flash@0' "${SYSTEM_USER_DTS}" || {
+	echo "ERROR: system-user.dtsi does not contain the QSPI SPI-NOR child" >&2
+	exit 1
+}
+grep -q 'non-removable;' "${SYSTEM_USER_DTS}" || {
+	echo "ERROR: system-user.dtsi does not mark SDHCI1 as soldered-down eMMC" >&2
+	exit 1
+}
 
 # Invalidate only the device-tree recipe. The earlier image stayed unchanged
 # because an old shared-state result was restored after the source update.
@@ -62,18 +70,32 @@ grep -A12 'dma-controller@7c420000' "${FINAL_DTS}" | grep -q 'interrupts = <0x00
 	exit 1
 }
 
+grep -A16 'spi@e000d000' "${FINAL_DTS}" | grep -q 'flash@0' || {
+	echo "ERROR: final system.dtb does not contain the QSPI SPI-NOR child" >&2
+	exit 1
+}
+grep -A16 'mmc@e0101000' "${FINAL_DTS}" | grep -q 'non-removable' || {
+	echo "ERROR: final system.dtb does not identify SDHCI1 as eMMC" >&2
+	exit 1
+}
+
 NEW_DTB_SHA="$(sha256sum images/linux/system.dtb | awk '{print $1}')"
 [[ "${NEW_DTB_SHA}" != "${OLD_DTB_SHA}" ]] || {
 	echo "ERROR: system.dtb is still the old build (${OLD_DTB_SHA})" >&2
 	exit 1
 }
 
-echo "Verified final DTB contains both DMAC channels and corrected IRQ mappings."
+echo "Verified final DTB contains the DMAC fixes, QSPI flash and eMMC properties."
 echo "New system.dtb SHA256: ${NEW_DTB_SHA}"
 
+# U-Boot embeds its own control DTB.  Force it to consume the updated
+# system-user.dtsi instead of restoring the earlier controller-only QSPI DTB.
+petalinux-build -c u-boot -x cleansstate
+petalinux-build -c u-boot
+
 petalinux-build
-bash "${BUNDLE_DIR}/package_sd_boot.sh" "${PROJECT_ROOT}"
+bash "${BUNDLE_DIR}/package_all_boot.sh" "${PROJECT_ROOT}"
 
 echo
-echo "DMAC fix rebuilt and packaged successfully."
-echo "Replace BOOT.BIN, image.ub and boot.scr on the SD card."
+echo "DMAC/QSPI/eMMC fixes rebuilt and packaged successfully."
+echo "The same build was packaged for both SD and QSPI/eMMC deployment."
