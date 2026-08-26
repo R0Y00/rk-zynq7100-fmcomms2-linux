@@ -1,7 +1,5 @@
 # RK-ZYNQ7100 + FMCOMMS2 Linux/IIO port
 
-[![Powered by OrcaRouter](https://img.shields.io/badge/Powered_by-OrcaRouter-2563eb)](https://www.orcarouter.ai/ref/ref_c0a5a8068ec21e2ba606)
-
 Community port of the Analog Devices FMCOMMS2/AD9361 HDL and Linux IIO stack to
 the RK-ZYNQ7100 XC7Z100 development board. The project provides a
 Pluto-compatible host interface over Ethernet/RNDIS and USB FunctionFS while
